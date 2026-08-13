@@ -286,7 +286,7 @@ class Syllabus
       elsif (entry = toc_element(:stop_sec_no_sub, :sec_no_sub))
         return entry.range_end
       elsif (entry = toc_element(:after_sec))
-        get_book.page_info.last_pos(*entry.range_start)
+        get_book.page_info.truncate_pos(*entry.range_start)
       elsif defined? @stop
         return extract_position(:stop)
       elsif defined? @after
