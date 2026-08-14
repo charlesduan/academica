@@ -60,7 +60,8 @@ class Textbook
     element(
       :level_sep, String, optional: true, default: ".", description: <<~EOF,
         Text to be shown in output between section numbers. For example, if this
-        value is ".", then section I, subsection A would be printed as "I.A".
+        value is ".", then section I, subsection A would be printed as "I.A". If
+        this value is blank, then section numbers are not concatenated.
       EOF
     )
 
@@ -391,6 +392,7 @@ class Textbook
       # The fully qualified section number of this entry.
       def full_number
         return number unless @parent
+        return number unless @toc.level_sep && @toc.level_sep != ''
         return @parent.full_number + @toc.level_sep + number
       end
 
