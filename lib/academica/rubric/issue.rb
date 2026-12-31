@@ -116,7 +116,11 @@ class Rubric
       )
 
       # Score the issue
+      begin
       score = template.score(conv_flags.to_s, note)
+      rescue Rubric::ScoringError => e
+        raise RuntimeError.new("Issue #{name}: #{e.message}")
+      end
 
       # Apply the group cap if any.
       if @issue_group

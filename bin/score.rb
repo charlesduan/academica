@@ -2,7 +2,10 @@
 
 require 'structured'
 require 'cli-dispatcher'
-require 'tty-screen'
+begin
+  require 'tty-screen'
+rescue LoadError
+end
 
 require 'academica/rubric'
 require 'academica/exam_paper'
@@ -94,10 +97,13 @@ class ExamDispatcher < Dispatcher
 
     # Gather all issues by collecting the flag sets of all exam papers. The
     # result is a hash of issues to data about the issue.
-    issues = [].concat(*exams.map { |exam_paper|
-      exam_paper.to_a
-    }).group_by { |flag_set| flag_set.issue }.transform_values { |fs|
-      { :flag_sets => fs }
+    issues = exams.map(&:to_a).flatten(1).group_by { |flag_set|
+      flag_set.issue
+    }.transform_values { |fs|
+      {
+        :flag_sets => fs,
+        :question => '(unassigned)',
+      }
     }
 
     # Gather information about issues known in the rubric.
@@ -171,20 +177,18 @@ class ExamDispatcher < Dispatcher
   def summarize_issues(issues)
 
     # Sort issues by question, then issue name
-    issues = issues.sort_by { |i, d| [ d[:question], i ] }
-    length = issues.map { |issue, data| issue.length }.max
-
-    res = []
-    last_question = nil
-    issues.each do |issue, data|
-      if data[:question] != last_question
-        last_question = data[:question]
-        res.push([ '', last_question.upcase + ":" ])
+    issues = issues.group_by { |i, d|
+      d[:question]
+    }.sort_by(&:first).each do |q, list|
+      puts("\nQuestion #{q}:\n")
+      res = list.sort_by(&:first).map { |issue, data|
+        [ data[:flag_sets].count.to_s, issue ]
+      }
+      if STDOUT.tty? && defined?(TTY)
+        res = CLICharts.split_table(res, TTY::Screen.cols)
       end
-      res.push([ data[:flag_sets].count.to_s, issue ])
+      CLICharts.tabulate(res)
     end
-    res = CLICharts.split_table(res, TTY::Screen.cols) if STDOUT.tty?
-    CLICharts.tabulate(res)
   end
 
   def cat_progress; "1. Marking Papers" end

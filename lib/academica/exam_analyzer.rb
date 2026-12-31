@@ -161,6 +161,7 @@ class ExamAnalyzer
   end
 
   def opt_curve
+    return nil unless defined?(@curve_spec) || @rubric.curve_spec
     return nil unless curve_spec && curve_spec.actual
     return curve
   end

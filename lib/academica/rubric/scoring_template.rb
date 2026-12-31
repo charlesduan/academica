@@ -99,13 +99,15 @@ class Rubric
     def score_one_flag(flag, note = nil)
       if %w(a A X).include?(flag)
         unless @type == flag
-          raise "Template #@name uses type #@type but got #{flag}"
+          raise ScoringError, "Template #@name uses type #@type but got #{flag}"
         end
         return 0
       end
 
       val = @flag_vals[flag]
-      raise "Template #@name has no score for flag #{flag}" unless val
+      unless val
+        raise ScoringError, "Template #@name has no score for flag #{flag}"
+      end
 
       if val >= 0
         note << "#{flag}+#{val} " if note
@@ -115,6 +117,9 @@ class Rubric
       return val
     end
 
+  end
+
+  class ScoringError < RuntimeError
   end
 
 end
