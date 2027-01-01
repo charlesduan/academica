@@ -67,7 +67,8 @@ module CLICharts
       # Add blank columns and then normalize
       normalize_table(table + [ [] ] * (len - table.count))
     }
-    nt.transpose.map { |rows| rows.flatten }
+    res = nt.transpose.map { |rows| rows.flatten }
+    return res
   end
 
   #
@@ -78,17 +79,23 @@ module CLICharts
     res = table
     try_cols = 2
     loop do
+
+      # The algorithm for assigning table elements to columns is:
+      # 1. Compute the requisite number of rows per column, which is the table
+      #    length divided by the number of columns, plus one if there are
+      #    leftover table items
       rows = table.count / try_cols
       rows += 1 if table.count % try_cols > 0
-      t = adjoin_tables(
-        *(0...try_cols).map { |group| table[group * rows, rows] }
-      )
+      # 2. For each column, take out elements from the table corresponding to
+      #    that number of rows.
+      t = adjoin_tables(*table.each_slice(rows).to_a)
       cols = t.transpose
       max_width = cols.sum { |col|
         col.map(&:length).max
       } + colsep_width * (cols.count - 1)
       return res if max_width > width
       res = t
+      return t if rows == 1 # Can't divide any further
       try_cols += 1
     end
   end
